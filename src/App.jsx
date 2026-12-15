@@ -10,13 +10,11 @@ import {
   storedToken,
 } from './auth.js';
 import { api } from './api.js';
-import {
-  AddScreen,
-  DashboardScreen,
-  ImportScreen,
-  ReviewScreen,
-  SettingsScreen,
-} from './screens.jsx';
+import { useExpenses } from './useExpenses.js';
+import AddScreen from './AddScreen.jsx';
+import DashboardScreen from './DashboardScreen.jsx';
+import ReviewScreen from './ReviewScreen.jsx';
+import { ImportScreen, SettingsScreen } from './screens.jsx';
 
 const TABS = [
   { id: 'add', label: 'Add', icon: 'M12 5v14M5 12h14' },
@@ -95,6 +93,30 @@ export default function App() {
     setPhase('signed_out');
   }, []);
 
+  const expireSession = useCallback(() => {
+    removeToken();
+    setToken(null);
+    setSession(null);
+    setMessage('Your session expired. Please sign in again.');
+    setPhase('signed_out');
+  }, []);
+
+  // Every screen talks to the backend through this. An expired sign-in (Google tokens
+  // last about an hour) sends the person back to the sign-in screen with a clear note.
+  const call = useCallback(
+    async (action, payload) => {
+      try {
+        return await api(action, token, payload);
+      } catch (err) {
+        if (err.code === 'invalid_token' || err.code === 'token_expired') expireSession();
+        throw err;
+      }
+    },
+    [token, expireSession]
+  );
+
+  const expenses = useExpenses(call, phase === 'ready');
+
   // Ask the backend who this is and whether they are on the allowlist.
   useEffect(() => {
     if (!token || !configured) return;
@@ -102,7 +124,12 @@ export default function App() {
     api('whoami', token)
       .then((res) => {
         if (cancelled) return;
-        setSession(res);
+        setSession({
+          ...res,
+          ai: res.ai || { gemini: false, groq: false },
+          // An older backend (step 1) has no "list" action yet; Settings explains what to do.
+          backendOutdated: !res.ai,
+        });
         setPhase('ready');
       })
       .catch((err) => {
@@ -186,9 +213,28 @@ export default function App() {
       </header>
 
       <main className="content">
-        {tab === 'add' && <AddScreen />}
-        {tab === 'dashboard' && <DashboardScreen />}
-        {tab === 'review' && <ReviewScreen />}
+        {session.backendOutdated && (
+          <p className="banner warn" role="alert">
+            The backend in Apps Script is still the old version. Paste the new <code>Code.gs</code>, then
+            Deploy &gt; Manage deployments &gt; pencil &gt; Version: New version &gt; Deploy.
+          </p>
+        )}
+        {/* Screens stay mounted so a half-filled form survives a trip to another tab. */}
+        <div hidden={tab !== 'add'}>
+          <div className="screen">
+            <AddScreen call={call} session={session} expenses={expenses} />
+          </div>
+        </div>
+        <div hidden={tab !== 'dashboard'}>
+          <div className="screen">
+            {tab === 'dashboard' && <DashboardScreen expenses={expenses} session={session} />}
+          </div>
+        </div>
+        <div hidden={tab !== 'review'}>
+          <div className="screen">
+            {tab === 'review' && <ReviewScreen call={call} session={session} expenses={expenses} />}
+          </div>
+        </div>
         {tab === 'import' && <ImportScreen />}
         {tab === 'settings' && <SettingsScreen session={session} onSignOut={signOut} />}
       </main>
@@ -203,6 +249,9 @@ export default function App() {
           >
             <Icon d={t.icon} />
             <span>{t.label}</span>
+            {t.id === 'review' && expenses.items && expenses.items.some((e) => e.status === 'needs review') && (
+              <span className="badge" aria-label="Entries need review" />
+            )}
           </button>
         ))}
       </nav>

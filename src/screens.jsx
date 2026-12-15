@@ -1,4 +1,4 @@
-// Placeholder screens. Each one is filled in during a later build step.
+// Screens that are still placeholders, plus Settings.
 
 function Soon({ title, step, children }) {
   return (
@@ -10,37 +10,24 @@ function Soon({ title, step, children }) {
   );
 }
 
-export function AddScreen() {
-  return (
-    <Soon title="Add expense" step="2–3">
-      Type a note, snap a bill, or record a voice message. The app will read it, pick a category and
-      let you confirm before saving.
-    </Soon>
-  );
-}
-
-export function DashboardScreen() {
-  return (
-    <Soon title="Dashboard" step="4">
-      Spend by category, monthly trends, who paid what, and top vendors.
-    </Soon>
-  );
-}
-
-export function ReviewScreen() {
-  return (
-    <Soon title="Review" step="4">
-      Entries the app was unsure about, and possible duplicates, will wait here for a quick fix.
-    </Soon>
-  );
-}
-
 export function ImportScreen() {
   return (
     <Soon title="Import WhatsApp history" step="5">
       Upload an exported chat. Casual messages are filtered out on your device, and only likely
       expenses are sent for classification.
     </Soon>
+  );
+}
+
+function KeyRow({ label, on, hint }) {
+  return (
+    <li className="keyrow">
+      <span aria-hidden="true">{on ? '✓' : '–'}</span>
+      <span>
+        {label}: <strong>{on ? 'connected' : 'not set'}</strong>
+        {!on && <span className="muted"> ({hint})</span>}
+      </span>
+    </li>
   );
 }
 
@@ -55,6 +42,15 @@ export function SettingsScreen({ session, onSignOut }) {
         <button className="btn" onClick={onSignOut}>
           Sign out
         </button>
+      </section>
+
+      <section className="card">
+        <h2>AI services</h2>
+        <ul className="keys">
+          <KeyRow label="Gemini (photos, notes)" on={session.ai.gemini} hint="add GEMINI_API_KEY" />
+          <KeyRow label="Groq (voice, backup)" on={session.ai.groq} hint="add GROQ_API_KEY" />
+        </ul>
+        <p className="muted small">Keys are kept privately in Apps Script and never reach this website.</p>
       </section>
 
       <section className="card">

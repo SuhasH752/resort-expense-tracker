@@ -4,7 +4,41 @@ Log resort expenses from photos, text and voice. The app sorts them into categor
 
 **Live address (after setup):** https://suhash752.github.io/resort-expense-tracker/
 
-**Status:** Step 1 of 6 (sign-in, allowlist, category loading, deployment). Expense entry, dashboard and import come next.
+**Status:** Steps 1 to 4 of 6 done: sign-in and allowlist, expense entry by text, photo and voice, dashboard, and review/edit. WhatsApp history import (step 5) and install polish (step 6) come next.
+
+## Upgrading from step 1 to steps 2-4
+
+You already have the sheet, the Google client ID and the GitHub Pages site. Only these changes are needed:
+
+1. **Replace the code on GitHub.** Upload the new files over the old ones (drag the contents of the zip into the repo with Add file > Upload files, or `git push`). Pages redeploys by itself in about a minute. No new GitHub variables are needed.
+2. **Replace the backend code.** In Apps Script, select everything in `Code.gs`, paste the new `apps-script/Code.gs`, and save.
+3. **Add the AI keys** in Project Settings (gear) > Script Properties > Add script property:
+
+   | Property | Value |
+   |---|---|
+   | `GEMINI_API_KEY` | key from aistudio.google.com (reads photos and notes) |
+   | `GROQ_API_KEY` | key from console.groq.com (transcribes voice, backs up Gemini for text) |
+
+   Never paste keys into the code, the repo or a chat. If one leaks, delete it and make a new one.
+4. **Redeploy the backend:** Deploy > Manage deployments > pencil icon > Version: **New version** > Deploy. The `/exec` URL stays the same. If Google asks you to authorise again, click through "Go to ... (unsafe)" as before and avoid the email link.
+5. Open the app, go to **Settings** and check that both AI services say "connected". Then try an expense from the **Add** tab.
+
+The Expenses tab gets one new column (`logged_by`) automatically on first use. Deleting an entry in the app only marks it `deleted` in the sheet, so nothing is ever lost.
+
+### Which AI does what
+
+- **Typed notes and bill photos:** Gemini first. If it fails or is over its free limit, typed notes fall back to Groq. Photos have no Groq fallback unless you set `GROQ_VISION_MODEL` in Script Properties to a Groq model that accepts images.
+- **Voice:** Groq Whisper transcribes (Hindi, English and mixed), then the text is read as above. Gemini transcribes if Groq is down.
+- Model names change over time, so they are settings, not code. Defaults: `GEMINI_MODEL` = `gemini-flash-latest`, `GROQ_TEXT_MODEL` = `llama-3.3-70b-versatile`, `GROQ_STT_MODEL` = `whisper-large-v3-turbo`. If a call starts failing with a "model not found" error, set the property to a current model name from the provider's docs.
+- Free tiers have daily limits. A household-sized team is normally well inside them, and when a limit is hit the app says so and you can type the details instead.
+- Free-tier Gemini may use inputs to improve Google's products. Tell the other four people before they send bill photos.
+
+### What the entry screens do
+
+- Nothing is saved until you press **Save to sheet** on the confirm card, where every field can be corrected.
+- Anything the AI is unsure about is marked "Please check" on the confirm card. Because a person looks at every card before saving, entries saved from it count as approved. The **Review** tab therefore holds duplicates you chose to "Save anyway", plus any entries whose status is set to `needs review` (for example by the upcoming WhatsApp import, which will flag its guesses).
+- A duplicate (same date, amount and vendor already saved) is stopped with a warning. "Save anyway" saves it into the Review queue.
+- The Google sign-in lasts about an hour. If it runs out, the app returns to the sign-in screen with a note; anything unsaved in a form is lost, so save before long breaks.
 
 ## How it fits together
 
@@ -110,12 +144,16 @@ npm run dev
 | "No access yet" | The email is not in Config column C (check spelling). |
 | "unexpected response" | Web app access must be **Anyone**, and the URL must end in `/exec`. |
 | "Sign-in was issued for a different app" | `GOOGLE_CLIENT_ID` in Script Properties differs from the one in the GitHub variable. |
+| Banner "backend is still the old version" | New `Code.gs` is not pasted, or you saved but did not deploy a **New version**. |
+| "No AI key is set yet" | Add `GEMINI_API_KEY` / `GROQ_API_KEY` in Script Properties, then redeploy a new version. |
+| "Could not read that right now" | A free limit was hit or the service is busy. Wait a minute, or type it. Check Apps Script > Executions for the exact error. |
+| Voice: "Microphone access was blocked" | Allow the microphone for the site in the browser's site settings. On iPhone, use Safari or the installed home-screen app. |
 
 ## Build plan
 
-1. Sign-in, allowlist, deployment (this step)
-2. Text entry to category to sheet (Gemini with Groq fallback)
-3. Photo and voice entry
-4. Dashboard, edit and review screens
+1. Sign-in, allowlist, deployment (done)
+2. Text entry to category to sheet (done)
+3. Photo and voice entry (done)
+4. Dashboard, edit and review screens (done)
 5. WhatsApp history import
 6. Offline and install polish, Android share target
