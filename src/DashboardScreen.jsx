@@ -366,6 +366,11 @@ export default function DashboardScreen({ expenses, session }) {
                     : `${Math.abs(view.delta.pct)}% ${view.delta.pct > 0 ? 'higher' : 'lower'} than ${view.delta.vs}`}
                 </p>
               )}
+              {view.cur.some((e) => e.status === 'needs review') && (
+                <p className="muted small">
+                  {view.cur.filter((e) => e.status === 'needs review').length} of these entries are still waiting for review.
+                </p>
+              )}
             </section>
 
             <div className="tiles">

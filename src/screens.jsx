@@ -1,23 +1,4 @@
-// Screens that are still placeholders, plus Settings.
-
-function Soon({ title, step, children }) {
-  return (
-    <section className="card">
-      <h2>{title}</h2>
-      <p className="muted">{children}</p>
-      <span className="pill">Coming in step {step}</span>
-    </section>
-  );
-}
-
-export function ImportScreen() {
-  return (
-    <Soon title="Import WhatsApp history" step="5">
-      Upload an exported chat. Casual messages are filtered out on your device, and only likely
-      expenses are sent for classification.
-    </Soon>
-  );
-}
+// Settings screen.
 
 function KeyRow({ label, on, hint }) {
   return (
@@ -61,6 +42,14 @@ export function SettingsScreen({ session, onSignOut }) {
             <li key={c}>{c}</li>
           ))}
         </ul>
+      </section>
+
+      <section className="card">
+        <h2>Backend</h2>
+        <p className="muted small">
+          Version running at your Apps Script address:{' '}
+          <strong>{session.version || 'old (before step 2), needs updating'}</strong>
+        </p>
       </section>
     </>
   );

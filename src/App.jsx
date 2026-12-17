@@ -14,7 +14,8 @@ import { useExpenses } from './useExpenses.js';
 import AddScreen from './AddScreen.jsx';
 import DashboardScreen from './DashboardScreen.jsx';
 import ReviewScreen from './ReviewScreen.jsx';
-import { ImportScreen, SettingsScreen } from './screens.jsx';
+import ImportScreen from './ImportScreen.jsx';
+import { SettingsScreen } from './screens.jsx';
 
 const TABS = [
   { id: 'add', label: 'Add', icon: 'M12 5v14M5 12h14' },
@@ -116,6 +117,7 @@ export default function App() {
   );
 
   const expenses = useExpenses(call, phase === 'ready');
+  const tokenExp = token ? (decodeJwt(token)?.exp || 0) * 1000 : 0;
 
   // Ask the backend who this is and whether they are on the allowlist.
   useEffect(() => {
@@ -215,8 +217,10 @@ export default function App() {
       <main className="content">
         {session.backendOutdated && (
           <p className="banner warn" role="alert">
-            The backend in Apps Script is still the old version. Paste the new <code>Code.gs</code>, then
-            Deploy &gt; Manage deployments &gt; pencil &gt; Version: New version &gt; Deploy.
+            The web address this app calls is still running the old backend. Paste the new <code>Code.gs</code>,
+            save it, then Deploy &gt; Manage deployments &gt; pencil &gt; Version: New version &gt; Deploy. If you
+            chose &quot;New deployment&quot; instead, the address changed: update <code>APPS_SCRIPT_URL</code> on
+            GitHub and re-run the deploy.
           </p>
         )}
         {/* Screens stay mounted so a half-filled form survives a trip to another tab. */}
@@ -235,7 +239,11 @@ export default function App() {
             {tab === 'review' && <ReviewScreen call={call} session={session} expenses={expenses} />}
           </div>
         </div>
-        {tab === 'import' && <ImportScreen />}
+        <div hidden={tab !== 'import'}>
+          <div className="screen">
+            <ImportScreen call={call} expenses={expenses} tokenExp={tokenExp} onGoReview={() => setTab('review')} />
+          </div>
+        </div>
         {tab === 'settings' && <SettingsScreen session={session} onSignOut={signOut} />}
       </main>
 

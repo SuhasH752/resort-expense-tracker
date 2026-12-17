@@ -4,13 +4,13 @@ Log resort expenses from photos, text and voice. The app sorts them into categor
 
 **Live address (after setup):** https://suhash752.github.io/resort-expense-tracker/
 
-**Status:** Steps 1 to 4 of 6 done: sign-in and allowlist, expense entry by text, photo and voice, dashboard, and review/edit. WhatsApp history import (step 5) and install polish (step 6) come next.
+**Status:** Steps 1 to 5 of 6 done: sign-in and allowlist, expense entry by text, photo and voice, dashboard, review/edit, and WhatsApp history import. Install polish (step 6) comes next.
 
 ## Upgrading from step 1 to steps 2-4
 
 You already have the sheet, the Google client ID and the GitHub Pages site. Only these changes are needed:
 
-1. **Replace the code on GitHub.** Upload the new files over the old ones (drag the contents of the zip into the repo with Add file > Upload files, or `git push`). Pages redeploys by itself in about a minute. No new GitHub variables are needed.
+1. **Replace the code on GitHub.** Unzip, then upload the new files over the old ones (Add file > Upload files, or `git push`). Drag the **contents** of the unzipped folder, not the folder itself, or you will end up with a duplicate nested folder in the repo. Pages redeploys by itself in about a minute. No new GitHub variables are needed.
 2. **Replace the backend code.** In Apps Script, select everything in `Code.gs`, paste the new `apps-script/Code.gs`, and save.
 3. **Add the AI keys** in Project Settings (gear) > Script Properties > Add script property:
 
@@ -36,7 +36,7 @@ The Expenses tab gets one new column (`logged_by`) automatically on first use. D
 ### What the entry screens do
 
 - Nothing is saved until you press **Save to sheet** on the confirm card, where every field can be corrected.
-- Anything the AI is unsure about is marked "Please check" on the confirm card. Because a person looks at every card before saving, entries saved from it count as approved. The **Review** tab therefore holds duplicates you chose to "Save anyway", plus any entries whose status is set to `needs review` (for example by the upcoming WhatsApp import, which will flag its guesses).
+- Anything the AI is unsure about is marked "Please check" on the confirm card. Because a person looks at every card before saving, entries saved from it count as approved. The **Review** tab therefore holds duplicates you chose to "Save anyway", plus any entries whose status is set to `needs review` (the WhatsApp import saves everything it finds this way).
 - A duplicate (same date, amount and vendor already saved) is stopped with a warning. "Save anyway" saves it into the Review queue.
 - The Google sign-in lasts about an hour. If it runs out, the app returns to the sign-in screen with a note; anything unsaved in a form is lost, so save before long breaks.
 
@@ -122,6 +122,22 @@ Finally open the **Actions** tab, choose "Deploy to GitHub Pages" and click **Ru
 
 Open the sheet's **Config** tab and add each Gmail address in column C (one per row). No redeploy is needed. If you left the consent screen in testing mode, also add them under **Test users** in Google Cloud.
 
+## Importing your WhatsApp history (step 5)
+
+1. In WhatsApp open the chat, tap its name, then **More > Export chat > Without media**. Save the `.txt` file somewhere on your computer or phone. Do not put it in this repo (the repo is public).
+2. Make sure the new `Code.gs` is deployed. **Settings** in the app shows "Version running at your Apps Script address: steps-2-5" when it is.
+3. Open the **Import** tab and choose the file. Check the counts and the date order (India is day first), untick anyone whose messages should be ignored, and edit each person's name to match the names your team uses in the app.
+4. Press **Try 25 messages first**. Open **Review** and look at what it found. If the AI read your chat well, go back and press **Import all**.
+5. Everything is saved as **Needs review**. In **Review** you can edit entries one by one, or press **Approve all**.
+
+How it behaves:
+- The chat is read in your browser. Only messages that look like they contain an amount are sent, about 20 at a time, to the AI through your backend. Amounts written only in words may be missed, and photos inside the chat are not read.
+- The message date becomes the expense date, and the sender becomes "paid by".
+- Duplicates (same date, amount and vendor) are skipped, so running an import again is safe.
+- The screen shows the number of AI requests before you start. If a free limit is hit, the import waits and retries, then pauses. Press **Resume** later. Progress is remembered in this browser: choose the same file with the same settings and it carries on.
+- Your Google sign-in lasts about an hour. A long import pauses itself shortly before it expires. Sign out, sign in, choose the same file and carry on.
+- Keep the page open while it runs. You can use other tabs in the app.
+
 ## Installing on a phone
 
 - **Android (Chrome):** menu > Install app.
@@ -144,7 +160,7 @@ npm run dev
 | "No access yet" | The email is not in Config column C (check spelling). |
 | "unexpected response" | Web app access must be **Anyone**, and the URL must end in `/exec`. |
 | "Sign-in was issued for a different app" | `GOOGLE_CLIENT_ID` in Script Properties differs from the one in the GitHub variable. |
-| Banner "backend is still the old version" | New `Code.gs` is not pasted, or you saved but did not deploy a **New version**. |
+| Banner "still running the old backend" | The address in `APPS_SCRIPT_URL` serves old code. Either the new `Code.gs` was not saved before deploying, or **New deployment** was used (it creates a *new* address): update the GitHub variable and re-run the deploy workflow, or edit the old deployment with pencil > **Version: New version**. Opening the `/exec` address in a browser shows `"version":"steps-2-5"` when the new code is live. |
 | "No AI key is set yet" | Add `GEMINI_API_KEY` / `GROQ_API_KEY` in Script Properties, then redeploy a new version. |
 | "Could not read that right now" | A free limit was hit or the service is busy. Wait a minute, or type it. Check Apps Script > Executions for the exact error. |
 | Voice: "Microphone access was blocked" | Allow the microphone for the site in the browser's site settings. On iPhone, use Safari or the installed home-screen app. |
@@ -155,5 +171,5 @@ npm run dev
 2. Text entry to category to sheet (done)
 3. Photo and voice entry (done)
 4. Dashboard, edit and review screens (done)
-5. WhatsApp history import
+5. WhatsApp history import (done)
 6. Offline and install polish, Android share target
